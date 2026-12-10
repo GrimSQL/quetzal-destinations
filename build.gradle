@@ -1,0 +1,45 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.quetzaldestinations'
+version = '1.0.0'
+
+repositories {
+    maven {
+        url = 'https://repo.runelite.net'
+        content {
+            includeGroupByRegex('net[.]runelite.*')
+        }
+    }
+    mavenCentral()
+}
+
+def runeLiteVersion = '1.13.10'
+
+dependencies {
+    compileOnly "net.runelite:client:${runeLiteVersion}"
+    testImplementation "net.runelite:client:${runeLiteVersion}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(11)
+}
+
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.quetzaldestinations.QuetzalDestinationsLauncher'
+    jvmArgs '-ea'
+    args '--developer-mode', '--disable-telemetry'
+}
+
+def verifyPlugin = tasks.register('verifyPlugin', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.quetzaldestinations.QuetzalDestinationsTest'
+    systemProperty 'java.awt.headless', 'true'
+}
+
+tasks.named('check') {
+    dependsOn verifyPlugin
+}

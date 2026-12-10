@@ -1,0 +1,13 @@
+# Quetzal Destinations
+
+Adds an alphabetical destination list over the inventory area while the Varlamore Quetzal map is open. It works with the map opened at a Quetzal landing site or from a whistle. Hover over a name to outline its original map icon. Click an available row to travel. The list shows locked sites and your current site, and the original map remains interactive.
+
+## Run locally
+
+On Windows, open **Start Quetzal Destinations.cmd** with JDK 17 or newer installed. This opens a RuneLite development client with the plugin loaded. If another RuneLite client is already open, close it before starting the development client. Open the in-game Quetzal map in that client to use the list.
+
+If your whistle flies directly to the Hunter Guild, turn on the in-game option for the whistle to open the transport interface.
+
+## Build and verify
+
+Run `gradlew.bat check jar` from the project directory. The jar is built in `build/libs/`. The verification covers the two map interfaces, three standard client layouts, hover matching, and routing a row to the original map widget operation. An actual flight requires logging in and opening the map.
