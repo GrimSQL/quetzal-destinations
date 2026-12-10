@@ -1,6 +1,6 @@
 # Quetzal Destinations
 
-Adds an alphabetical destination list over the inventory area while the Varlamore Quetzal map is open. It works with the map opened at a Quetzal landing site or from a whistle. Hover over a name to outline its original map icon. Click an available row to travel. The list shows locked sites and your current site, and the original map remains interactive.
+Adds an alphabetical destination list over the inventory area while the Varlamore Quetzal map is open. It works with the map opened at a Quetzal landing site or from a whistle. Hover over a name to show the game's highlight on its map icon. Click an available row to travel. The list shows locked sites and your current site. Scroll with the mouse wheel or use the controls on the right to see more destinations.
 
 ## Run locally
 
@@ -10,4 +10,4 @@ If your whistle flies directly to the Hunter Guild, turn on the in-game option f
 
 ## Build and verify
 
-Run `gradlew.bat check jar` from the project directory. The jar is built in `build/libs/`. The verification covers the two map interfaces, three standard client layouts, hover matching, and routing a row to the original map widget operation. An actual flight requires logging in and opening the map.
+Run `gradlew.bat check jar` from the project directory. The jar is built in `build/libs/`. The verification covers the two map interfaces, three standard client layouts, hover script arguments, scrolling, and routing a row to the original map widget operation. An actual flight requires logging in and opening the map.
