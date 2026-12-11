@@ -10,6 +10,9 @@ import net.runelite.client.util.Text;
 
 final class QuetzalMap
 {
+    static final int HIGHLIGHT_SCRIPT = 5011;
+    static final int CLEAR_HIGHLIGHT_SCRIPT = 5012;
+
     final Widget icons;
     final List<Destination> destinations;
 
@@ -72,8 +75,6 @@ final class QuetzalMap
     static final class Destination
     {
         // The map's operation and hover scripts share the same eleven arguments.
-        private static final int HIGHLIGHT_SCRIPT = 5011;
-        private static final int CLEAR_HIGHLIGHT_SCRIPT = 5012;
         private static final int DESTINATION_OP_SCRIPT = 5013;
         private static final int UNLOCKED_ARG = 5;
         private static final int CURRENT_ARG = 11;

@@ -1,6 +1,6 @@
 # Quetzal Destinations
 
-Adds an alphabetical destination list over the inventory area while the Varlamore Quetzal map is open. It works with the map opened at a Quetzal landing site or from a whistle. Hover over a name to show the game's highlight on its map icon. Click an available row to travel. The list shows locked sites and your current site. Scroll with the mouse wheel or use the controls on the right to see more destinations.
+Adds an alphabetical destination list over the inventory area while the Varlamore Quetzal map is open. It works with the map opened at a Quetzal landing site or from a whistle. Hover over a name to show the game's highlight on its map icon. Hover over a map icon to highlight the matching row and scroll it into view. Click an available row to travel. The list shows locked sites and your current site. Scroll with the mouse wheel or use the controls on the right to see more destinations.
 
 ## Run locally
 

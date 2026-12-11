@@ -15,10 +15,12 @@ import net.runelite.api.ScriptEvent;
 import net.runelite.api.ScriptEventBuilder;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.MenuEntryAdded;
+import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.eventbus.EventBus;
 
 public final class QuetzalDestinationsTest
 {
@@ -45,6 +47,7 @@ public final class QuetzalDestinationsTest
         {
             addIcon(icons, letter + " destination", true, false);
         }
+        Widget lastIcon = icons.children[icons.children.length - 1];
         List<Object[]> scripts = new ArrayList<>();
         Client client = proxy(Client.class, (unused, method, args) ->
         {
@@ -107,10 +110,36 @@ public final class QuetzalDestinationsTest
         check(sidebar.findLabel(" Aldarin") == null, "Wheel scrolling must expose additional destinations");
         check(sidebar.findLabel(" K destination") != null, "Wheel scrolling must preserve the viewport");
 
+        EventBus events = new EventBus();
+        events.register(plugin);
+        events.post(scriptEvent(5011, guildRow));
+        plugin.onClientTick(new ClientTick());
+        check(sidebar.findLabel(" Z destination") == null, "Sidebar hover events must not change the scroll");
+        events.post(scriptEvent(5011, lastIcon));
+        plugin.onClientTick(new ClientTick());
+        Widget lastRow = sidebar.findLabel(" Z destination");
+        check(lastRow != null && lastRow.getTextColor() == 0xFFFFFF,
+            "Hovering an off-screen icon must scroll its row into view and highlight it");
+        events.post(scriptEvent(5011, guild.widget));
+        events.post(scriptEvent(5012, lastIcon));
+        plugin.onClientTick(new ClientTick());
+        guildRow = sidebar.findLabel(" Hunter Guild");
+        check(guildRow.getTextColor() == 0xFFFFFF, "Leaving the old icon must not clear the new selection");
+        events.post(scriptEvent(5012, guild.widget));
+        plugin.onClientTick(new ClientTick());
+        check(guildRow.getTextColor() == 0xFFB459, "Leaving the map icon must restore the row colour");
+
         icons.hidden = true;
         plugin.onClientTick(new ClientTick());
         check(sidebar.children.length == 1 && sidebar.children[0] == existing.widget,
             "Closing the map must only remove the plugin's own widgets");
+    }
+
+    private static ScriptPreFired scriptEvent(int id, Widget source)
+    {
+        ScriptPreFired event = new ScriptPreFired(id);
+        event.setScriptEvent(proxy(ScriptEvent.class, (unused, method, args) -> source));
+        return event;
     }
 
     private static TestWidget addIcon(TestWidget icons, String name, boolean unlocked, boolean current)

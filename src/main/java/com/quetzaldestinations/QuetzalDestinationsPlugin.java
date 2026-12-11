@@ -4,8 +4,10 @@ import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.ScriptEvent;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.MenuEntryAdded;
+import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
@@ -47,6 +49,23 @@ public final class QuetzalDestinationsPlugin extends Plugin
             int scroll = list != null && list.sameMap(map) ? list.scroll() : 0;
             closeList();
             list = new QuetzalDestinationList(client, clientThread, parent, map, scroll);
+        }
+        list.syncMapHover();
+    }
+
+    @Subscribe
+    public void onScriptPreFired(ScriptPreFired event)
+    {
+        int scriptId = event.getScriptId();
+        if (list == null || (scriptId != QuetzalMap.HIGHLIGHT_SCRIPT && scriptId != QuetzalMap.CLEAR_HIGHLIGHT_SCRIPT))
+        {
+            return;
+        }
+
+        ScriptEvent script = event.getScriptEvent();
+        if (script != null)
+        {
+            list.onMapHover(script.getSource(), scriptId == QuetzalMap.HIGHLIGHT_SCRIPT);
         }
     }
 

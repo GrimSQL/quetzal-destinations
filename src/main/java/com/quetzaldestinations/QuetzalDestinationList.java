@@ -3,6 +3,7 @@ package com.quetzaldestinations;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import net.runelite.api.Client;
@@ -38,9 +39,12 @@ final class QuetzalDestinationList
     private final int y;
     private final List<Widget> children = new ArrayList<>();
     private final Map<Integer, QuetzalMap.Destination> actions = new HashMap<>();
+    private final Map<Widget, Row> visibleRows = new IdentityHashMap<>();
 
     private int scroll;
     private QuetzalMap.Destination hovered;
+    private Widget mapHoverSource;
+    private Widget highlightedIcon;
 
     QuetzalDestinationList(Client client, ClientThread clientThread, Widget parent, QuetzalMap map, int scroll)
     {
@@ -67,6 +71,57 @@ final class QuetzalDestinationList
     int scroll()
     {
         return scroll;
+    }
+
+    void onMapHover(Widget source, boolean hovering)
+    {
+        // Sidebar hover runs the same script with a different source widget.
+        if (source == null || source.getId() != map.icons.getId() || source.getIndex() < 0
+            || map.icons.getChild(source.getIndex()) != source)
+        {
+            return;
+        }
+        if (hovering)
+        {
+            mapHoverSource = source;
+        }
+        else if (mapHoverSource == source)
+        {
+            mapHoverSource = null;
+        }
+    }
+
+    void syncMapHover()
+    {
+        if (mapHoverSource == highlightedIcon)
+        {
+            return;
+        }
+
+        Widget previous = highlightedIcon;
+        highlightedIcon = mapHoverSource;
+        if (highlightedIcon != null && !visibleRows.containsKey(highlightedIcon))
+        {
+            for (int i = 0; i < map.destinations.size(); i++)
+            {
+                if (map.destinations.get(i).icon == highlightedIcon)
+                {
+                    scrollTo(i < scroll ? i : i - ROW_COUNT + 1);
+                    return;
+                }
+            }
+        }
+        refreshRow(previous);
+        refreshRow(highlightedIcon);
+    }
+
+    private void refreshRow(Widget icon)
+    {
+        Row row = visibleRows.get(icon);
+        if (row != null)
+        {
+            row.highlight(icon == highlightedIcon || (hovered != null && hovered.icon == icon));
+        }
     }
 
     private int maxScroll()
@@ -119,6 +174,8 @@ final class QuetzalDestinationList
         Widget background = rectangle(9, rowY, ROW_WIDTH, ROW_HEIGHT, stripe, true);
         int color = destination.canSelect() ? TEXT_COLOR : MUTED_COLOR;
         Widget row = text(" " + destination.name, 9, rowY, ROW_WIDTH, ROW_HEIGHT, color);
+        visibleRows.put(destination.icon, new Row(row, background, color, stripe));
+        refreshRow(destination.icon);
         if (!destination.status.isEmpty())
         {
             Widget status = text(destination.status, 127, rowY, 34, ROW_HEIGHT, MUTED_COLOR);
@@ -134,17 +191,15 @@ final class QuetzalDestinationList
         row.setOnMouseOverListener((JavaScriptCallback) event ->
         {
             hovered = destination;
-            row.setTextColor(HOVER_COLOR);
-            background.setTextColor(0x5C4D37);
+            refreshRow(destination.icon);
         });
         row.setOnMouseLeaveListener((JavaScriptCallback) event ->
         {
-            row.setTextColor(color);
-            background.setTextColor(stripe);
             if (hovered == destination)
             {
                 hovered = null;
             }
+            refreshRow(destination.icon);
             clearHighlight(destination);
         });
         row.setHasListener(true);
@@ -213,16 +268,18 @@ final class QuetzalDestinationList
 
     private void requestScroll(int requested)
     {
-        clientThread.invokeLater(() ->
+        clientThread.invokeLater(() -> scrollTo(requested));
+    }
+
+    private void scrollTo(int requested)
+    {
+        int offset = Math.max(0, Math.min(requested, maxScroll()));
+        if (!children.isEmpty() && offset != scroll)
         {
-            int offset = Math.max(0, Math.min(requested, maxScroll()));
-            if (!children.isEmpty() && offset != scroll)
-            {
-                close();
-                scroll = offset;
-                draw();
-            }
-        });
+            close();
+            scroll = offset;
+            draw();
+        }
     }
 
     void close()
@@ -253,6 +310,7 @@ final class QuetzalDestinationList
         }
         children.clear();
         actions.clear();
+        visibleRows.clear();
     }
 
     private Widget rectangle(int left, int top, int width, int height, int color, boolean filled)
@@ -274,5 +332,27 @@ final class QuetzalDestinationList
         child.revalidate();
         children.add(child);
         return child;
+    }
+
+    private static final class Row
+    {
+        private final Widget label;
+        private final Widget background;
+        private final int textColor;
+        private final int backgroundColor;
+
+        Row(Widget label, Widget background, int textColor, int backgroundColor)
+        {
+            this.label = label;
+            this.background = background;
+            this.textColor = textColor;
+            this.backgroundColor = backgroundColor;
+        }
+
+        void highlight(boolean highlighted)
+        {
+            label.setTextColor(highlighted ? HOVER_COLOR : textColor);
+            background.setTextColor(highlighted ? 0x5C4D37 : backgroundColor);
+        }
     }
 }
