@@ -35,6 +35,8 @@ final class QuetzalDestinationList
     private final ClientThread clientThread;
     private final Widget parent;
     private final QuetzalMap map;
+    private final boolean listHighlightsMap;
+    private final boolean scrollToHighlightedRow;
     private final int x;
     private final int y;
     private final List<Widget> children = new ArrayList<>();
@@ -46,12 +48,15 @@ final class QuetzalDestinationList
     private Widget mapHoverSource;
     private Widget highlightedIcon;
 
-    QuetzalDestinationList(Client client, ClientThread clientThread, Widget parent, QuetzalMap map, int scroll)
+    QuetzalDestinationList(Client client, ClientThread clientThread, Widget parent, QuetzalMap map, int scroll,
+        QuetzalDestinationsConfig config)
     {
         this.client = client;
         this.clientThread = clientThread;
         this.parent = parent;
         this.map = map;
+        listHighlightsMap = config.listHighlightsMap();
+        scrollToHighlightedRow = config.scrollToHighlightedRow();
         x = Math.max(0, (parent.getWidth() - WIDTH) / 2);
         y = Math.max(0, (parent.getHeight() - HEIGHT) / 2);
         this.scroll = Math.min(scroll, maxScroll());
@@ -100,7 +105,7 @@ final class QuetzalDestinationList
 
         Widget previous = highlightedIcon;
         highlightedIcon = mapHoverSource;
-        if (highlightedIcon != null && !visibleRows.containsKey(highlightedIcon))
+        if (scrollToHighlightedRow && highlightedIcon != null && !visibleRows.containsKey(highlightedIcon))
         {
             for (int i = 0; i < map.destinations.size(); i++)
             {
@@ -183,7 +188,7 @@ final class QuetzalDestinationList
             status.setXTextAlignment(2);
         }
 
-        Object[] highlight = destination.highlight();
+        Object[] highlight = listHighlightsMap ? destination.highlight() : null;
         if (highlight != null)
         {
             row.setOnMouseRepeatListener(highlight);
@@ -215,7 +220,7 @@ final class QuetzalDestinationList
 
     private void clearHighlight(QuetzalMap.Destination destination)
     {
-        Object[] clear = destination.clearHighlight();
+        Object[] clear = listHighlightsMap ? destination.clearHighlight() : null;
         if (clear != null)
         {
             clientThread.invokeLater(() ->

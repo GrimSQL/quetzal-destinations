@@ -1,5 +1,6 @@
 package com.quetzaldestinations;
 
+import com.google.inject.Provides;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.MenuAction;
@@ -11,7 +12,9 @@ import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 
@@ -24,8 +27,16 @@ public final class QuetzalDestinationsPlugin extends Plugin
 {
     @Inject private Client client;
     @Inject private ClientThread clientThread;
+    @Inject private QuetzalDestinationsConfig config;
 
     private QuetzalDestinationList list;
+    private boolean rebuildList;
+
+    @Provides
+    QuetzalDestinationsConfig provideConfig(ConfigManager manager)
+    {
+        return manager.getConfig(QuetzalDestinationsConfig.class);
+    }
 
     @Override
     protected void shutDown()
@@ -36,7 +47,7 @@ public final class QuetzalDestinationsPlugin extends Plugin
     @Subscribe
     public void onClientTick(ClientTick event)
     {
-        QuetzalMap map = QuetzalMap.read(client);
+        QuetzalMap map = QuetzalMap.read(client, config);
         Widget parent = map == null ? null : sidebar();
         if (parent == null || parent.isHidden())
         {
@@ -44,11 +55,12 @@ public final class QuetzalDestinationsPlugin extends Plugin
             return;
         }
 
-        if (list == null || !list.matches(parent, map))
+        if (list == null || rebuildList || !list.matches(parent, map))
         {
             int scroll = list != null && list.sameMap(map) ? list.scroll() : 0;
             closeList();
-            list = new QuetzalDestinationList(client, clientThread, parent, map, scroll);
+            list = new QuetzalDestinationList(client, clientThread, parent, map, scroll, config);
+            rebuildList = false;
         }
         list.syncMapHover();
     }
@@ -57,7 +69,8 @@ public final class QuetzalDestinationsPlugin extends Plugin
     public void onScriptPreFired(ScriptPreFired event)
     {
         int scriptId = event.getScriptId();
-        if (list == null || (scriptId != QuetzalMap.HIGHLIGHT_SCRIPT && scriptId != QuetzalMap.CLEAR_HIGHLIGHT_SCRIPT))
+        if (list == null || (scriptId != QuetzalMap.HIGHLIGHT_SCRIPT && scriptId != QuetzalMap.CLEAR_HIGHLIGHT_SCRIPT)
+            || !config.mapHighlightsList())
         {
             return;
         }
@@ -66,6 +79,18 @@ public final class QuetzalDestinationsPlugin extends Plugin
         if (script != null)
         {
             list.onMapHover(script.getSource(), scriptId == QuetzalMap.HIGHLIGHT_SCRIPT);
+        }
+    }
+
+    @Subscribe
+    public void onConfigChanged(ConfigChanged event)
+    {
+        if (QuetzalDestinationsConfig.GROUP.equals(event.getGroup()))
+        {
+            clientThread.invoke(() ->
+            {
+                rebuildList = true;
+            });
         }
     }
 

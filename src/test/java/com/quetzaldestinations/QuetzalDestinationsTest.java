@@ -21,6 +21,7 @@ import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.ConfigChanged;
 
 public final class QuetzalDestinationsTest
 {
@@ -67,14 +68,22 @@ public final class QuetzalDestinationsTest
         ClientThread thread = new ClientThread()
         {
             @Override
+            public void invoke(Runnable action)
+            {
+                action.run();
+            }
+
+            @Override
             public void invokeLater(Runnable action)
             {
                 action.run();
             }
         };
+        TestConfig config = new TestConfig();
         QuetzalDestinationsPlugin plugin = new QuetzalDestinationsPlugin();
         inject(plugin, "client", client);
         inject(plugin, "clientThread", thread);
+        inject(plugin, "config", config);
         check(sidebar.children.length == 1, "The fixture must start with an unrelated child");
         plugin.onClientTick(new ClientTick());
 
@@ -128,6 +137,35 @@ public final class QuetzalDestinationsTest
         events.post(scriptEvent(5012, guild.widget));
         plugin.onClientTick(new ClientTick());
         check(guildRow.getTextColor() == 0xFFB459, "Leaving the map icon must restore the row colour");
+
+        ConfigChanged change = new ConfigChanged();
+        change.setGroup(QuetzalDestinationsConfig.GROUP);
+        config.autoScroll = false;
+        events.post(change);
+        plugin.onClientTick(new ClientTick());
+        events.post(scriptEvent(5011, lastIcon));
+        plugin.onClientTick(new ClientTick());
+        check(sidebar.findLabel(" Z destination") == null, "Map hover must respect disabled auto-scroll");
+        events.post(scriptEvent(5011, guild.widget));
+        plugin.onClientTick(new ClientTick());
+        check(sidebar.findLabel(" Hunter Guild").getTextColor() == 0xFFFFFF,
+            "Map hover should still highlight visible rows without auto-scroll");
+
+        config.mapHighlightsList = false;
+        config.listHighlightsMap = false;
+        config.showLocked = false;
+        events.post(change);
+        plugin.onClientTick(new ClientTick());
+        callback(sidebar.child(sidebar.children[1]), "OnScrollWheelListener", -100);
+        check(sidebar.findLabel(" Aldarin") != null, "Manual scrolling must remain available");
+        events.post(scriptEvent(5011, guild.widget));
+        plugin.onClientTick(new ClientTick());
+        guildRow = sidebar.findLabel(" Hunter Guild");
+        check(guildRow.getTextColor() == 0xFFB459, "Map hover must respect disabled row highlighting");
+        check(sidebar.child(guildRow).listener("OnMouseRepeatListener") == null,
+            "List hover must respect disabled icon highlighting");
+        check(sidebar.findLabel(" Cam Torum Entrance") == null, "The list must omit locked sites when configured");
+        check(sidebar.findLabel(" Civitas illa Fortis") != null, "Hiding locked sites must preserve the current site");
 
         icons.hidden = true;
         plugin.onClientTick(new ClientTick());
@@ -190,6 +228,19 @@ public final class QuetzalDestinationsTest
         {
             throw new AssertionError(message);
         }
+    }
+
+    private static final class TestConfig implements QuetzalDestinationsConfig
+    {
+        boolean autoScroll = true;
+        boolean mapHighlightsList = true;
+        boolean listHighlightsMap = true;
+        boolean showLocked = true;
+
+        @Override public boolean scrollToHighlightedRow() { return autoScroll; }
+        @Override public boolean mapHighlightsList() { return mapHighlightsList; }
+        @Override public boolean listHighlightsMap() { return listHighlightsMap; }
+        @Override public boolean showLockedDestinations() { return showLocked; }
     }
 
     private static final class TestWidget

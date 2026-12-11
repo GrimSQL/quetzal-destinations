@@ -22,7 +22,7 @@ final class QuetzalMap
         this.destinations = destinations;
     }
 
-    static QuetzalMap read(Client client)
+    static QuetzalMap read(Client client, QuetzalDestinationsConfig config)
     {
         Widget icons = client.getWidget(InterfaceID.QuetzalMenu.ICONS);
         if (icons == null || icons.isHidden())
@@ -34,6 +34,7 @@ final class QuetzalMap
             return null;
         }
 
+        boolean showLocked = config.showLockedDestinations();
         List<Destination> destinations = new ArrayList<>();
         for (Widget icon : icons.getDynamicChildren())
         {
@@ -46,7 +47,11 @@ final class QuetzalMap
             String name = Text.removeTags(actions[0]).trim();
             if (!name.isEmpty())
             {
-                destinations.add(new Destination(icon, actions[0], name));
+                Destination destination = new Destination(icon, actions[0], name);
+                if (showLocked || !destination.locked)
+                {
+                    destinations.add(destination);
+                }
             }
         }
         destinations.sort(Comparator.comparing(destination -> destination.name, String.CASE_INSENSITIVE_ORDER));
@@ -83,6 +88,7 @@ final class QuetzalMap
         final String action;
         final String name;
         final String status;
+        final boolean locked;
         final Object[] operation;
 
         Destination(Widget icon, String action, String name)
@@ -91,19 +97,10 @@ final class QuetzalMap
             this.action = action;
             this.name = name;
             operation = icon.getOnOpListener();
-            String state = "";
-            if (hasMapScript())
-            {
-                if (Integer.valueOf(1).equals(operation[CURRENT_ARG]))
-                {
-                    state = "Here";
-                }
-                else if (Integer.valueOf(0).equals(operation[UNLOCKED_ARG]))
-                {
-                    state = "Locked";
-                }
-            }
-            status = state;
+            boolean hasState = hasMapScript();
+            boolean current = hasState && Integer.valueOf(1).equals(operation[CURRENT_ARG]);
+            locked = hasState && !current && Integer.valueOf(0).equals(operation[UNLOCKED_ARG]);
+            status = current ? "Here" : locked ? "Locked" : "";
         }
 
         boolean canSelect()
